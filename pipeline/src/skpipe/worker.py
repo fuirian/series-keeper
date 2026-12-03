@@ -150,9 +150,16 @@ def build_shot_rows(result: dict, episode: dict) -> list[dict]:
     ]
 
 
-def frame_path(episode: dict, issue: dict) -> str:
-    """이슈 프레임 저장 경로. 첫 폴더가 사용자 id여야 사용자가 서명 URL로 볼 수 있다."""
-    return f"{episode['owner_id']}/{episode['series_id']}/{episode['id']}/issue-{issue['shot']:04d}-{issue['time_ms']}.jpg"
+def frame_path(episode: dict, issue: dict, index: int) -> str:
+    """이슈 프레임 저장 경로. 첫 폴더가 사용자 id여야 사용자가 서명 URL로 볼 수 있다.
+
+    같은 컷·같은 시각에 이슈가 둘 이상 생길 수 있어(두 인물, 복사 등) 이슈 순번을 넣는다.
+    순번이 없으면 나중 이슈의 프레임이 앞 이슈 파일을 덮어써, 다른 사람에게 박스가 그려져 보였다 (실험 3).
+    """
+    return (
+        f"{episode['owner_id']}/{episode['series_id']}/{episode['id']}/"
+        f"issue-{issue['shot']:04d}-{issue['time_ms']}-{index:03d}.jpg"
+    )
 
 
 def build_issue_rows(result: dict, episode: dict, shot_ids: dict[int, str], frame_paths: dict[int, str]) -> list[dict]:
@@ -175,6 +182,8 @@ def build_issue_rows(result: dict, episode: dict, shot_ids: dict[int, str], fram
                 "time_ms": issue["time_ms"],
                 "bbox": issue["bbox"],
                 "frame_path": frame_paths.get(i),
+                # 무엇이 어떻게 다른지 (머리색 검정→갈색, 복사된 얼굴 수 등). 리포트·재생성 키트가 쓴다
+                "detail": issue.get("detail"),
             }
         )
     return rows
@@ -270,7 +279,7 @@ def process_episode(
         image = render_issue_frame(video_path, issue["time_ms"], issue["bbox"])
         if image is None:
             continue
-        path = frame_path(episode, issue)
+        path = frame_path(episode, issue, i)
         try:
             store.upload_image(path, image)
             frame_paths[i] = path

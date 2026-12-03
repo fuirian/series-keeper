@@ -21,6 +21,8 @@ NEEDS_MIGRATION = "DB에 재생성 키트 칸이 없습니다. supabase/migratio
 
 ISSUE_SQL = """
 select i.id, i.type, i.time_ms, i.frame_path, i.character_id, i.runner_up_id,
+       -- detail 칸(20261203001000) 적용 전이어도 오류 없이 null이 되도록 행을 jsonb로 바꿔 꺼낸다
+       to_jsonb(i) -> 'detail' as detail,
        s.start_ms, s.end_ms, e.number as episode_number, e.series_id,
        ser.style, ser.style_note, ser.style_prompt
 from public.issue i
@@ -91,6 +93,14 @@ class RegenKit(BaseModel):
     references: list[KitReferenceOut]
     tips: list[str]
     missing: list[str]
+
+
+def _json_or_none(value) -> dict | None:
+    """asyncpg는 jsonb를 문자열로 준다."""
+    if value is None:
+        return None
+    parsed = json.loads(value) if isinstance(value, str) else value
+    return parsed if isinstance(parsed, dict) else None
 
 
 def _tool_info(tool_id: str) -> ToolInfo:
@@ -176,6 +186,7 @@ async def get_regen_kit(
         series_style=issue["style"],
         style_note=issue["style_note"],
         style_prompt=issue["style_prompt"],
+        detail=_json_or_none(issue["detail"]),
     )
     kit = build_kit(ctx, characters[chosen], profile, confused_with=confused_with, location=location, scene=scene)
 

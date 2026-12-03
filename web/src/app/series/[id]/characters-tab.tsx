@@ -1,3 +1,4 @@
+import { Hint } from "@/components/page-parts";
 import { CHARACTER_ANGLES } from "@/lib/reference-constants";
 import { listCharacters } from "@/lib/characters";
 import { AddCharacterForm, CharacterInfo } from "./character-forms";
@@ -22,19 +23,16 @@ export async function CharactersTab({ seriesId, userId }: { seriesId: string; us
   const { characters } = result;
 
   return (
-    <div className="flex flex-col gap-6">
-      <p className="text-sm text-black/60 dark:text-white/60">
+    <div className="flex flex-col gap-5">
+      <Hint>
         캐릭터별 레퍼런스 이미지가 일관성 검사의 기준이 됩니다. <strong>정면</strong> 얼굴이 잘 보이는 이미지는 꼭
         올려 주세요. 측면·후면이 있으면 각도가 다른 컷도 더 정확하게 비교합니다.
-      </p>
+      </Hint>
 
       {characters.length > 0 && (
         <ul className="flex flex-col gap-4">
           {characters.map((c) => (
-            <li
-              key={c.id}
-              className="flex flex-col gap-4 rounded-lg border border-black/10 p-4 lg:flex-row dark:border-white/15"
-            >
+            <li key={c.id} className="card flex flex-col gap-5 lg:flex-row">
               <CharacterInfo seriesId={seriesId} character={c} />
               <div className="flex flex-wrap gap-3">
                 {CHARACTER_ANGLES.map((angle) => (
@@ -56,7 +54,9 @@ export async function CharactersTab({ seriesId, userId }: { seriesId: string; us
       )}
 
       {characters.length === 0 && (
-        <p className="text-sm text-black/50 dark:text-white/50">아직 등록된 캐릭터가 없습니다.</p>
+        <p className="rounded-2xl border-2 border-dashed border-line px-4 py-8 text-center text-sm text-black/50 dark:text-white/50">
+          아직 등록된 캐릭터가 없습니다.
+        </p>
       )}
 
       <div>

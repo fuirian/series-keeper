@@ -246,10 +246,12 @@ BACKENDS: dict[str, Backend] = {
 }
 
 # 시리즈 화풍(web의 series.style) → 기본 백엔드
+# "기타"도 실사 얼굴 인식(SFace)으로: 실사풍 AI 영상(실험 3)에서 yunet-dino는 정상 컷과 문제 컷 점수가 겹쳤고,
+# SFace는 얼굴 16개 모두 인물을 큰 차이로 맞혔다. 머리색 같은 '모습' 차이는 appearance 검사가 따로 본다.
 BACKEND_FOR_STYLE = {
     "live_action": "opencv",
     "anime": "anime-dino",
-    "other": "yunet-dino",
+    "other": "opencv",
 }
 
 

@@ -18,6 +18,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from .appearance import Lab, hair_color
 from .faces import FaceAnalyzer
 
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
@@ -28,6 +29,7 @@ class Character:
     name: str
     embeddings: list[np.ndarray] = field(default_factory=list)
     sources: list[str] = field(default_factory=list)
+    hair_colors: list[Lab] = field(default_factory=list)  # 레퍼런스마다 잰 머리색 (모습 검사용)
 
 
 @dataclass
@@ -37,6 +39,9 @@ class Bible:
 
     def names(self) -> list[str]:
         return [c.name for c in self.characters]
+
+    def get(self, name: str) -> Character | None:
+        return next((c for c in self.characters if c.name == name), None)
 
 
 def imread_unicode(path: Path) -> np.ndarray | None:
@@ -64,6 +69,9 @@ def load_bible(refs_dir: str | Path, analyzer: FaceAnalyzer) -> Bible:
             largest = max(faces, key=lambda f: f.bbox[2] * f.bbox[3])
             char.embeddings.append(largest.embedding)
             char.sources.append(img_path.name)
+            hair = hair_color(img, largest.bbox)
+            if hair is not None:
+                char.hair_colors.append(hair)
         if char.embeddings:
             characters.append(char)
     return Bible(characters, skipped)

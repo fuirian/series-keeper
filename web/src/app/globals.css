@@ -18,6 +18,8 @@
   --primary-soft: #fce4ef;
   --primary-strong: #8e3b63;
   --frame: #2a2b30;
+  /* 로그인 후 본문 바탕: 흰 카드가 떠 보이도록 사이드바·헤더(surface)보다 한 톤 어둡게 */
+  --canvas: #f7eef2;
 }
 
 /*
@@ -43,6 +45,7 @@
   --primary-soft: #3d2433;
   --primary-strong: #f7b6d2;
   --frame: #0f1012;
+  --canvas: #130f15;
 }
 
 @theme inline {
@@ -56,6 +59,7 @@
   --color-primary-soft: var(--primary-soft);
   --color-primary-strong: var(--primary-strong);
   --color-frame: var(--frame);
+  --color-canvas: var(--canvas);
   --font-sans: "Pretendard Variable", Pretendard, var(--font-geist-sans), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
 }
@@ -76,6 +80,17 @@ body {
   word-break: keep-all;
   /* 단, 이메일·URL처럼 아주 긴 단어는 화면 밖으로 넘치지 않게 끊는다 */
   overflow-wrap: break-word;
+}
+
+/* 대시보드 카드: 흰 바탕 + 둥근 모서리 + 옅은 그림자 (본문 canvas 위에 놓인다) */
+@layer components {
+  .card {
+    border-radius: 1rem;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    padding: 1.25rem;
+    box-shadow: 0 1px 2px rgb(43 35 40 / 0.04), 0 4px 16px rgb(43 35 40 / 0.04);
+  }
 }
 
 /* 링크·체크박스 등 브라우저 기본 강조색도 테마에 맞춘다 */

@@ -2,7 +2,7 @@ import "server-only";
 
 import { EPISODE_BUCKET, type EpisodeStatus } from "@/lib/episode-constants";
 import { REFERENCE_BUCKET } from "@/lib/reference-constants";
-import type { IssueReview } from "@/lib/report-constants";
+import type { IssueDetail, IssueReview } from "@/lib/report-constants";
 import { isUuid } from "@/lib/series";
 import { createClient } from "@/lib/supabase/server";
 
@@ -20,6 +20,7 @@ export type ReportIssue = {
   shot: { index: number; start_ms: number; end_ms: number } | null;
   character: { id: string; name: string } | null;
   runner_up: { id: string; name: string } | null;
+  detail?: IssueDetail; // 무엇이 어떻게 다른지 (머리색 검정→갈색 등)
 };
 
 export type ReportEpisode = {
@@ -80,16 +81,20 @@ export async function getEpisodeReport(seriesId: string, episodeId: string): Pro
   }
   if (!ep) return { ok: false, reason: "not_found" };
 
-  const { data: issueData, error: issueError } = await supabase
-    .from("issue")
-    .select(
-      "id, type, similarity, runner_up_similarity, time_ms, bbox, review, frame_path," +
-        " shot:shot_id(index, start_ms, end_ms)," +
-        " character:character_id(id, name)," +
-        " runner_up:runner_up_id(id, name)",
-    )
-    .eq("episode_id", episodeId)
-    .order("similarity", { ascending: true });
+  const RELATIONS =
+    " shot:shot_id(index, start_ms, end_ms), character:character_id(id, name), runner_up:runner_up_id(id, name)";
+  // 이슈 종류가 여러 가지라 영상 순서(시간)대로 보여 준다
+  const queryIssues = (columns: string) =>
+    supabase.from("issue").select(columns + RELATIONS).eq("episode_id", episodeId).order("time_ms", { ascending: true });
+
+  let { data: issueData, error: issueError } = await queryIssues(
+    "id, type, similarity, runner_up_similarity, time_ms, bbox, review, frame_path, detail,",
+  );
+  // detail 칸(20261203001000) 적용 전이면 그 칸만 빼고 다시 읽는다
+  if (issueError?.code === "42703")
+    ({ data: issueData, error: issueError } = await queryIssues(
+      "id, type, similarity, runner_up_similarity, time_ms, bbox, review, frame_path,",
+    ));
 
   if (issueError) {
     // review 컬럼(20261120000600)이나 issue 테이블(…0500)이 아직 없는 경우

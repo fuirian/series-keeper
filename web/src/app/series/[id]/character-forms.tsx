@@ -129,7 +129,7 @@ export function AddCharacterForm({
   return (
     <form
       action={action}
-      className="flex w-full max-w-lg flex-col gap-4 rounded-lg border border-black/10 p-4 dark:border-white/15"
+      className="card flex w-full max-w-2xl flex-col gap-4"
       noValidate
     >
       <h3 className="font-semibold">새 캐릭터</h3>
