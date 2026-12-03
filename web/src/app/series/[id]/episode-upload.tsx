@@ -163,7 +163,7 @@ export function EpisodeUpload({ userId, seriesId, nextNumber }: { userId: string
     <form
       ref={formRef}
       onSubmit={onSubmit}
-      className="flex flex-col gap-4 rounded-lg border border-black/10 p-4 dark:border-white/15"
+      className="card flex flex-col gap-4"
       noValidate
     >
       <h3 className="font-semibold">회차 영상 올리기</h3>

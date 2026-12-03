@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
+import { Card, Pill } from "@/components/page-parts";
 import { getSeries, STYLE_LABELS, type Series } from "@/lib/series";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { CharactersTab } from "./characters-tab";
@@ -29,7 +30,11 @@ const dateFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeZ
 
 function Tabs({ seriesId, active }: { seriesId: string; active: TabKey }) {
   return (
-    <nav className="mb-6 flex gap-6 overflow-x-auto border-b border-black/10 dark:border-white/15">
+    // 알약 모양 탭 (흰 막대 위에서 선택된 탭만 핑크)
+    <nav
+      aria-label="시리즈 메뉴"
+      className="mb-5 flex w-fit max-w-full gap-1 overflow-x-auto rounded-2xl border border-line bg-surface p-1.5 shadow-sm"
+    >
       {TABS.map((tab) => {
         const isActive = tab.key === active;
         return (
@@ -37,10 +42,10 @@ function Tabs({ seriesId, active }: { seriesId: string; active: TabKey }) {
             key={tab.key}
             href={tab.key === DEFAULT_TAB ? `/series/${seriesId}` : `/series/${seriesId}?tab=${tab.key}`}
             aria-current={isActive ? "page" : undefined}
-            className={`-mb-px shrink-0 border-b-2 py-2 text-sm ${
+            className={`shrink-0 rounded-xl px-5 py-2 text-sm ${
               isActive
-                ? "border-foreground font-semibold"
-                : "border-transparent text-black/50 hover:text-foreground dark:text-white/50"
+                ? "bg-primary-soft font-semibold text-primary-strong"
+                : "text-black/60 hover:bg-black/5 hover:text-foreground dark:text-white/60 dark:hover:bg-white/10"
             }`}
           >
             {tab.label}
@@ -61,24 +66,30 @@ function TabContent({ series, tab, userId }: { series: Series; tab: TabKey; user
       return <LocationsTab seriesId={series.id} userId={userId} />;
     case "settings":
       return (
-        <div className="flex max-w-lg flex-col gap-10">
-          <CoverField userId={userId} seriesId={series.id} coverUrl={series.cover_url ?? null} />
-          <SeriesSettingsForm
-            initial={{
-              id: series.id,
-              title: series.title,
-              style: series.style,
-              styleNote: series.style_note ?? "",
-              stylePrompt: series.style_prompt ?? "",
-            }}
-          />
-          <section className="rounded-lg border border-red-600/30 p-4 dark:border-red-400/30">
-            <h3 className="font-semibold text-red-700 dark:text-red-300">시리즈 삭제</h3>
-            <p className="mb-4 mt-1 text-sm text-black/60 dark:text-white/60">
-              시리즈와 그 안의 모든 정보가 삭제되며 되돌릴 수 없습니다.
-            </p>
-            <DeleteSeriesButton id={series.id} title={series.title} />
-          </section>
+        <div className="grid gap-5 lg:grid-cols-5">
+          <Card title="기본 정보" className="lg:col-span-3">
+            <SeriesSettingsForm
+              initial={{
+                id: series.id,
+                title: series.title,
+                style: series.style,
+                styleNote: series.style_note ?? "",
+                stylePrompt: series.style_prompt ?? "",
+              }}
+            />
+          </Card>
+          <div className="flex flex-col gap-5 lg:col-span-2">
+            <Card>
+              <CoverField userId={userId} seriesId={series.id} coverUrl={series.cover_url ?? null} />
+            </Card>
+            <section className="card border-red-600/30 dark:border-red-400/30">
+              <h3 className="font-semibold text-red-700 dark:text-red-300">시리즈 삭제</h3>
+              <p className="mb-4 mt-1 text-sm text-black/60 dark:text-white/60">
+                시리즈와 그 안의 모든 정보가 삭제되며 되돌릴 수 없습니다.
+              </p>
+              <DeleteSeriesButton id={series.id} title={series.title} />
+            </section>
+          </div>
         </div>
       );
   }
@@ -104,35 +115,32 @@ async function SeriesDetail({
 
   return (
     <>
-      <div className="mb-6">
-        <Link href="/" className="text-sm text-black/50 hover:text-foreground dark:text-white/50">
-          ← 내 시리즈
-        </Link>
-        <div className="mt-2 flex items-start gap-4">
-          {series.cover_url && (
+      <Link href="/series" className="text-sm text-black/50 hover:text-foreground dark:text-white/50">
+        ← 내 시리즈
+      </Link>
+      {/* 시리즈 머리 카드: 대표 이미지 + 제목·화풍·메모 */}
+      <section className="card mt-3 mb-5 flex items-center gap-5">
+        <div className="hidden aspect-video w-44 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary-soft/60 text-xs text-black/40 sm:flex dark:text-white/40">
+          {series.cover_url ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={series.cover_url}
-              alt=""
-              className="hidden aspect-video w-32 shrink-0 rounded-md object-cover sm:block"
-            />
+            <img src={series.cover_url} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <Link href={`/series/${series.id}?tab=settings`} className="hover:text-primary-strong">
+              + 대표 이미지
+            </Link>
           )}
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-semibold tracking-tight">{series.title}</h1>
-              <span className="rounded-full border border-black/15 px-2 py-0.5 text-xs dark:border-white/20">
-                {STYLE_LABELS[series.style] ?? series.style}
-              </span>
-            </div>
-            {series.style_note && (
-              <p className="mt-1 text-sm text-black/60 dark:text-white/60">{series.style_note}</p>
-            )}
-            <p className="mt-1 text-xs text-black/50 dark:text-white/50">
-              {dateFormat.format(new Date(series.created_at))} 생성
-            </p>
-          </div>
         </div>
-      </div>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{series.title}</h1>
+            <Pill tone="pink">{STYLE_LABELS[series.style] ?? series.style}</Pill>
+          </div>
+          {series.style_note && <p className="mt-1.5 text-sm text-black/60 dark:text-white/60">{series.style_note}</p>}
+          <p className="mt-1.5 text-xs text-black/50 dark:text-white/50">
+            {dateFormat.format(new Date(series.created_at))} 생성
+          </p>
+        </div>
+      </section>
 
       <Tabs seriesId={series.id} active={tab} />
       <TabContent series={series} tab={tab} userId={user.id} />
@@ -143,8 +151,8 @@ async function SeriesDetail({
 export default function SeriesPage({ params, searchParams }: PageProps<"/series/[id]">) {
   return (
     <>
-      <AppShell mainClassName="flex flex-1 flex-col px-4 py-8 sm:px-6">
-        <div className="mx-auto w-full max-w-5xl">
+      <AppShell>
+        <div className="mx-auto w-full max-w-6xl">
           <Suspense fallback={<p className="text-sm text-black/50 dark:text-white/50">불러오는 중…</p>}>
             <SeriesDetail params={params} searchParams={searchParams} />
           </Suspense>

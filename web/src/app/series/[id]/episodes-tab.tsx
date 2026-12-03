@@ -1,4 +1,5 @@
 import { AutoRefresh } from "@/components/auto-refresh";
+import { Card, Hint } from "@/components/page-parts";
 import { formatBytes, formatDuration, STATUS_LABELS, type EpisodeStatus } from "@/lib/episode-constants";
 import { listEpisodes } from "@/lib/episodes";
 import { EpisodeRowActions } from "./episode-row-actions";
@@ -38,22 +39,23 @@ export async function EpisodesTab({ seriesId, userId }: { seriesId: string; user
   const inProgress = episodes.some((e) => e.status === "pending" || e.status === "processing");
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <AutoRefresh active={inProgress} />
-      <p className="text-sm text-black/60 dark:text-white/60">
+      <Hint>
         회차 영상을 올리고 <strong>검사하기</strong>를 누르면, 분석 워커가 컷을 나누고 캐릭터가 레퍼런스와 다르게 나온
         컷을 찾습니다. 검사 전에 캐릭터 탭에서 정면 사진을 등록해 주세요.
-      </p>
+      </Hint>
 
       <EpisodeUpload userId={userId} seriesId={seriesId} nextNumber={nextNumber} />
 
       {episodes.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-black/15 px-4 py-8 text-center text-sm text-black/50 dark:border-white/20 dark:text-white/50">
+        <p className="rounded-2xl border-2 border-dashed border-line px-4 py-8 text-center text-sm text-black/50 dark:text-white/50">
           아직 올린 회차가 없습니다. 위에서 영상을 올리면 여기에 회차가 생기고, 회차 옆에 <strong>검사하기</strong> 버튼이
           나옵니다.
         </p>
       ) : (
-        <ul className="divide-y divide-black/10 rounded-lg border border-black/10 dark:divide-white/15 dark:border-white/15">
+        <Card title={`회차 목록 (${episodes.length})`}>
+        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
           {episodes.map((ep) => {
             const label = `${ep.number}화`;
             return (
@@ -106,6 +108,7 @@ export async function EpisodesTab({ seriesId, userId }: { seriesId: string; user
             );
           })}
         </ul>
+        </Card>
       )}
     </div>
   );

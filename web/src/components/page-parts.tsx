@@ -53,6 +53,18 @@ export function Pill({ tone = "neutral", children }: { tone?: "red" | "teal" | "
   return <span className={`inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-medium ${tones[tone]}`}>{children}</span>;
 }
 
+/** 탭 맨 위의 사용 안내 (연한 핑크 상자) */
+export function Hint({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex gap-2.5 rounded-xl bg-primary-soft/60 px-4 py-3 text-sm text-black/70 dark:text-white/70">
+      <span aria-hidden className="text-primary-strong">
+        ✦
+      </span>
+      <p>{children}</p>
+    </div>
+  );
+}
+
 /** 백엔드 호출이 실패했을 때 안내 */
 export function ApiErrorNotice({ result }: { result: ApiResult<unknown> }) {
   if (result.ok) return null;

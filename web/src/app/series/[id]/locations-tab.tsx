@@ -1,3 +1,4 @@
+import { Hint } from "@/components/page-parts";
 import { listLocations } from "@/lib/locations";
 import { LOCATION_ANGLES } from "@/lib/reference-constants";
 import { AddLocationForm, LocationInfo } from "./location-forms";
@@ -22,19 +23,16 @@ export async function LocationsTab({ seriesId, userId }: { seriesId: string; use
   const { locations } = result;
 
   return (
-    <div className="flex flex-col gap-6">
-      <p className="text-sm text-black/60 dark:text-white/60">
+    <div className="flex flex-col gap-5">
+      <Hint>
         자주 나오는 장소를 등록해 두면 배경과 배치가 회차마다 달라졌는지 비교할 수 있습니다. 공간 전체가 보이는{" "}
         <strong>전경</strong> 이미지는 꼭 올려 주세요.
-      </p>
+      </Hint>
 
       {locations.length > 0 && (
         <ul className="flex flex-col gap-4">
           {locations.map((l) => (
-            <li
-              key={l.id}
-              className="flex flex-col gap-4 rounded-lg border border-black/10 p-4 lg:flex-row dark:border-white/15"
-            >
+            <li key={l.id} className="card flex flex-col gap-5 lg:flex-row">
               <LocationInfo seriesId={seriesId} location={l} />
               <div className="flex flex-wrap gap-3">
                 {LOCATION_ANGLES.map((angle) => (
@@ -56,7 +54,9 @@ export async function LocationsTab({ seriesId, userId }: { seriesId: string; use
       )}
 
       {locations.length === 0 && (
-        <p className="text-sm text-black/50 dark:text-white/50">아직 등록된 장소가 없습니다.</p>
+        <p className="rounded-2xl border-2 border-dashed border-line px-4 py-8 text-center text-sm text-black/50 dark:text-white/50">
+          아직 등록된 장소가 없습니다.
+        </p>
       )}
 
       <div>
