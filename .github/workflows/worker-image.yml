@@ -1,0 +1,57 @@
+name: worker-image
+
+# 분석 워커 배포 이미지(pipeline/Dockerfile)가 빌드되고, 인터넷 없이 모든 얼굴 분석 백엔드를 불러오는지 확인한다.
+# pipeline.yml은 기본 의존성(.[dev])만 테스트해서, 이미지에만 들어가는 의존성(PyTorch·transformers·Pillow)
+# 누락이나 Dockerfile 문제를 못 잡는다. (예: Pillow가 빠져 DINOv2 전처리기가 ImportError)
+# DB에는 붙지 않는다 (Supabase 키를 주지 않고, 컨테이너 네트워크도 끈다).
+
+on:
+  push:
+    branches: [main]
+    paths: ["pipeline/Dockerfile", "pipeline/.dockerignore", "pipeline/pyproject.toml", "pipeline/src/**", ".github/workflows/worker-image.yml"]
+  pull_request:
+    paths: ["pipeline/Dockerfile", "pipeline/.dockerignore", "pipeline/pyproject.toml", "pipeline/src/**", ".github/workflows/worker-image.yml"]
+
+concurrency:
+  group: worker-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      # PyTorch 설치 같은 무거운 단계는 GitHub Actions 캐시로 재사용 (처음 5~10분, 이후 1~3분)
+      - name: 이미지 빌드
+        uses: docker/build-push-action@v6
+        with:
+          context: pipeline
+          load: true
+          push: false
+          tags: skworker:ci
+          cache-from: type=gha,scope=skworker
+          cache-to: type=gha,mode=max,scope=skworker
+
+      - name: CLI 실행 확인
+        run: docker run --rm --network none skworker:ci skpipe --help
+
+      # 화풍별로 쓰는 백엔드를 모두 불러온다. 모델이 이미지 안에 있어야 하므로 네트워크 없이 실행
+      - name: 모델 로드 확인 (오프라인)
+        run: |
+          docker run --rm --network none skworker:ci python -c "
+          from pathlib import Path
+          import numpy as np
+          from skpipe.backends import BACKEND_FOR_STYLE, create_analyzer
+          names = sorted(set(BACKEND_FOR_STYLE.values()) | {'yunet-dino'})
+          for name in names:
+              analyzer = create_analyzer(name, Path('/app/models'))
+              analyzer.analyze(np.zeros((360, 640, 3), np.uint8))
+              print('ok', name)
+          "
+
+      - name: 이미지 크기
+        run: docker image ls skworker:ci --format '{{.Repository}}:{{.Tag}} {{.Size}}'
