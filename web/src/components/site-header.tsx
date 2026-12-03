@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { logout } from "@/app/actions/auth";
+import { Avatar } from "@/components/avatar";
 import { Brand } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { displayName } from "@/lib/nickname";
@@ -80,10 +81,11 @@ async function HeaderContent() {
         </form>
         <Link
           href="/mypage"
-          title={`${user.email ?? ""} · 마이페이지`}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-base font-semibold text-on-primary ring-2 ring-surface hover:bg-primary-hover"
+          title={`${name} · 마이페이지`}
+          aria-label={`${name} 마이페이지`}
+          className="rounded-full ring-2 ring-surface hover:opacity-90"
         >
-          {name.charAt(0).toUpperCase()}
+          <Avatar size={40} />
         </Link>
       </div>
     </>

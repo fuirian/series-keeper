@@ -5,6 +5,7 @@ import { AppShell } from "@/components/app-shell";
 import { ApiErrorNotice, PageTitle, Section } from "@/components/page-parts";
 import { apiGet, type Me } from "@/lib/api";
 import { getCurrentUser } from "@/lib/supabase/server";
+import { Avatar } from "@/components/avatar";
 import { displayName } from "@/lib/nickname";
 import { NicknameForm } from "./nickname-form";
 import { PasswordForm } from "./password-form";
@@ -31,9 +32,7 @@ async function MyPageContent() {
 
       <Section title="프로필">
         <div className="flex items-center gap-4">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary text-xl font-semibold text-on-primary">
-            {displayName(user.nickname, user.email).charAt(0).toUpperCase()}
-          </span>
+          <Avatar size={56} />
           <div className="min-w-0">
             <p className="truncate text-lg font-semibold">{displayName(user.nickname, user.email)}</p>
             <p className="truncate text-sm text-black/50 dark:text-white/50">{user.email}</p>
