@@ -36,7 +36,7 @@ cd api;      .\.venv\Scripts\python.exe -m ruff check .; .\.venv\Scripts\python.
 cd pipeline; .\.venv\Scripts\python.exe -m pytest
 ```
 
-CI(`.github/workflows/web.yml`, `api.yml`, `pipeline.yml`)도 같은 것을 폴더별로 돌린다.
+CI(`.github/workflows/web.yml`, `api.yml`, `pipeline.yml`)도 같은 것을 폴더별로 돌린다. `worker-image.yml`은 워커 배포 이미지를 빌드하고 네트워크 없이 모델 로드를 확인한다 (`pipeline/` Dockerfile·의존성·소스가 바뀔 때). 로컬에서는 `cd pipeline; docker build -t skworker .`
 
 ## Next.js 16 주의 (web/AGENTS.md)
 
