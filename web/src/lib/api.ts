@@ -69,6 +69,31 @@ export async function apiGet<T>(path: string): Promise<ApiResult<T>> {
   return apiRequest<T>("GET", path);
 }
 
+/** GET /v1/dashboard 응답 (api/src/skapi/routers/dashboard.py의 Dashboard와 같은 모양) */
+export type Dashboard = {
+  counts: {
+    series: number;
+    characters: number;
+    episodes: number;
+    checked: number;
+    in_progress: number;
+    open_issues: number;
+    resolved_issues: number;
+    false_positive_issues: number;
+  };
+  recent_episodes: {
+    id: string;
+    series_id: string;
+    series_title: string;
+    number: number;
+    title: string | null;
+    status: "uploaded" | "pending" | "processing" | "done" | "failed";
+    updated_at: string;
+    issues: number;
+    open_issues: number;
+  }[];
+};
+
 /** GET /v1/me 응답 (api/src/skapi/routers/me.py의 Me와 같은 모양) */
 export type Me = {
   id: string;

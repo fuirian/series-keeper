@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
+import { Donut } from "@/components/donut";
+import { Card, Pill } from "@/components/page-parts";
 import { STATUS_LABELS } from "@/lib/episode-constants";
 import { getEpisodeReport, type CharacterRefs, type ReportIssue } from "@/lib/report";
 import { formatTimecode, ISSUE_TYPE_LABELS, REVIEW_LABELS } from "@/lib/report-constants";
@@ -33,17 +35,6 @@ const REVIEW_STYLES = {
   resolved: "border-teal-700/40 text-teal-800 dark:border-teal-400/40 dark:text-teal-300",
   false_positive: "border-black/15 text-black/40 line-through dark:border-white/20 dark:text-white/40",
 } as const;
-
-function StatCard({ label, value, tone }: { label: string; value: string; tone?: "bad" }) {
-  return (
-    <div className="flex-1 rounded-lg border border-black/10 p-3 dark:border-white/15">
-      <div className="text-xs text-black/50 dark:text-white/50">{label}</div>
-      <div className={`text-xl font-semibold tabular-nums ${tone === "bad" ? "text-red-700 dark:text-red-300" : ""}`}>
-        {value}
-      </div>
-    </div>
-  );
-}
 
 function ImageBox({ url, alt, caption, highlight }: { url: string | null; alt: string; caption: string; highlight?: boolean }) {
   return (
@@ -265,6 +256,12 @@ async function Report({
   const threshold = summary.thresholds?.issue_below ?? null;
   const handled = issues.filter((i) => i.review !== "open").length;
   const falsePositives = issues.filter((i) => i.review === "false_positive").length;
+  const openCount = issues.filter((i) => i.review === "open").length;
+  // 오탐으로 표시한 이슈는 '문제 있는 컷'에서 뺀다
+  const issueShots = new Set(issues.filter((i) => i.review !== "false_positive").map((i) => i.shot?.index ?? i.id)).size;
+  const totalShots: number | null = typeof summary.shots === "number" ? summary.shots : null;
+  const consistentPercent =
+    totalShots && totalShots > 0 ? Math.round(((totalShots - Math.min(issueShots, totalShots)) / totalShots) * 100) : null;
 
   // 필터
   const characters = [...new Map(issues.filter((i) => i.character).map((i) => [i.character!.id, i.character!])).values()];
@@ -288,11 +285,55 @@ async function Report({
         {threshold != null && ` · 유사도 기준 ${threshold.toFixed(2)}`}
       </p>
 
-      <div className="my-6 flex flex-col gap-3 sm:flex-row">
-        <StatCard label="전체 컷" value={String(summary.shots ?? "–")} />
-        <StatCard label="이슈" value={String(issues.length)} tone={issues.length > 0 ? "bad" : undefined} />
-        <StatCard label="처리" value={`${handled} / ${issues.length}`} />
-        <StatCard label="오탐" value={String(falsePositives)} />
+      <div className="my-6 grid gap-5 lg:grid-cols-5">
+        {/* 검사 결과 개요: 문제없는 컷 비율 + 판정 */}
+        <Card title="검사 결과 개요" className="lg:col-span-3">
+          <div className="flex flex-col items-center gap-5 sm:flex-row">
+            <Donut
+              percent={consistentPercent ?? 0}
+              label="일관된 컷"
+              value={consistentPercent != null ? `${consistentPercent}%` : "–"}
+              tone={openCount === 0 ? "teal" : "primary"}
+            />
+            <div className="flex w-full flex-col gap-3">
+              <div className="flex flex-wrap gap-2">
+                {issues.length === 0 ? (
+                  <Pill tone="teal">판정: 일관성 문제 없음</Pill>
+                ) : openCount > 0 ? (
+                  <Pill tone="red">판정: 확인이 필요한 컷 {issueShots}개</Pill>
+                ) : (
+                  <Pill tone="teal">판정: 모든 이슈 검토 완료</Pill>
+                )}
+                <Pill tone="pink">
+                  처리 {handled} / {issues.length}
+                </Pill>
+              </div>
+              <p className="text-sm text-black/60 dark:text-white/60">
+                전체 {totalShots ?? "–"}컷 중 {issueShots}컷에서 캐릭터가 레퍼런스와 다르게 보였습니다.
+                {openCount > 0 && " 아래 목록에서 이슈를 눌러 비교하고, 다시 만들기 키트로 고칠 수 있어요."}
+              </p>
+            </div>
+          </div>
+        </Card>
+        <Card title="상세 수치" className="lg:col-span-2">
+          <dl className="divide-y divide-line overflow-hidden rounded-xl border border-line text-sm">
+            {[
+              ["전체 컷", String(totalShots ?? "–")],
+              ["이슈", String(issues.length)],
+              ["미처리", String(openCount)],
+              ["오탐", String(falsePositives)],
+              ["얼굴을 찾은 컷", String(summary.shots_with_faces ?? "–")],
+              ["유사도 기준", threshold != null ? threshold.toFixed(2) : "–"],
+            ].map(([k, v]) => (
+              <div key={k} className="flex justify-between px-3 py-2">
+                <dt className="text-black/60 dark:text-white/60">{k}</dt>
+                <dd className={`tabular-nums ${k === "미처리" && openCount > 0 ? "font-semibold text-red-700 dark:text-red-300" : ""}`}>
+                  {v}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
       </div>
 
       {selected && (
