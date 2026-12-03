@@ -37,6 +37,19 @@ def test_brown_hair_is_flagged_against_black_reference():
     assert dyed.detail()["found"] == "갈색"
 
 
+def test_brighter_lighting_alone_is_not_a_change():
+    # 같은 검정 머리가 밝은 조명에서 L만 9 올라간 경우 (실험 6의 '밝게' 정상 최대치 수준)
+    ref, lit = Lab(3, 0, 1), Lab(12, -2, 5)
+    assert ref.delta(lit, l_weight=1.0) > HAIR_DELTA_E  # 예전 방식(밝기 그대로)이면 오탐
+    assert lit.delta(ref) < HAIR_DELTA_E  # 밝기 비중을 낮추면 통과
+
+
+def test_real_brown_and_gray_hair_are_still_changes():
+    black = Lab(3, 0, 1)
+    assert Lab(11, 8, 11).delta(black) > HAIR_DELTA_E  # 실험 3·6의 실제 갈색 머리
+    assert Lab(45, 0, 1).delta(black) > HAIR_DELTA_E  # 회색·흰머리처럼 밝기만 크게 바뀐 경우
+
+
 def test_closest_reference_is_used():
     black, brown = Lab(5, 0, 0), Lab(30, 15, 25)
     check = check_hair(portrait(BROWN), BBOX, [black, brown])
