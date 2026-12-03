@@ -7,7 +7,7 @@ import { Donut } from "@/components/donut";
 import { Card, Pill } from "@/components/page-parts";
 import { STATUS_LABELS } from "@/lib/episode-constants";
 import { getEpisodeReport, type CharacterRefs, type ReportIssue } from "@/lib/report";
-import { formatTimecode, ISSUE_TYPE_LABELS, REVIEW_LABELS } from "@/lib/report-constants";
+import { describeIssue, formatTimecode, ISSUE_TYPE_LABELS, REVIEW_LABELS } from "@/lib/report-constants";
 import { getSeries } from "@/lib/series";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { RegenKitPanel } from "./regen-kit-panel";
@@ -153,16 +153,28 @@ function ComparePanel({
       <RegenKitPanel key={issue.id} seriesId={seriesId} issueId={issue.id} />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm">
-          유사도 <strong className="text-red-700 dark:text-red-300">{issue.similarity.toFixed(2)}</strong>
-          {threshold != null && <span className="text-black/50 dark:text-white/50"> (기준 {threshold.toFixed(2)})</span>}
-          {issue.type === "ambiguous" && issue.runner_up && issue.runner_up_similarity != null && (
+        {issue.type === "hair_color" || issue.type === "duplicate" ? (
+          <p className="text-sm">
+            <strong className="text-red-700 dark:text-red-300">
+              {describeIssue(issue.type, issue.detail ?? null, issue.character?.name)}
+            </strong>
             <span className="text-black/50 dark:text-white/50">
-              {" "}
-              · {issue.runner_up.name} {issue.runner_up_similarity.toFixed(2)}
+              {issue.type === "hair_color" && issue.detail?.delta_e != null && ` · 색 차이 ${issue.detail.delta_e}`}
+              {` · 얼굴 유사도 ${issue.similarity.toFixed(2)} (인물은 맞음)`}
             </span>
-          )}
-        </p>
+          </p>
+        ) : (
+          <p className="text-sm">
+            유사도 <strong className="text-red-700 dark:text-red-300">{issue.similarity.toFixed(2)}</strong>
+            {threshold != null && <span className="text-black/50 dark:text-white/50"> (기준 {threshold.toFixed(2)})</span>}
+            {issue.type === "ambiguous" && issue.runner_up && issue.runner_up_similarity != null && (
+              <span className="text-black/50 dark:text-white/50">
+                {" "}
+                · {issue.runner_up.name} {issue.runner_up_similarity.toFixed(2)}
+              </span>
+            )}
+          </p>
+        )}
         <ReviewButtons
           seriesId={seriesId}
           episodeId={episodeId}
@@ -415,12 +427,18 @@ async function Report({
                         </span>
                       </div>
                       <p className="truncate text-xs text-black/50 dark:text-white/50">
-                        {ISSUE_TYPE_LABELS[i.type] ?? i.type}
-                        {i.type === "ambiguous" && i.runner_up && ` (${i.runner_up.name}와 헷갈림)`}
+                        {i.type === "ambiguous"
+                          ? `${ISSUE_TYPE_LABELS[i.type]}${i.runner_up ? ` (${i.runner_up.name}와 헷갈림)` : ""}`
+                          : i.type === "low_similarity"
+                            ? ISSUE_TYPE_LABELS[i.type]
+                            : describeIssue(i.type, i.detail ?? null, i.character?.name)}
                       </p>
                     </div>
                     <span className="shrink-0 rounded-full border border-red-600/40 px-2 py-0.5 text-xs tabular-nums text-red-700 dark:border-red-400/40 dark:text-red-300">
-                      {i.similarity.toFixed(2)}
+                      {/* 얼굴 유사도 이슈는 점수, 모습·복사 이슈는 종류를 보여 준다 */}
+                      {i.type === "low_similarity" || i.type === "ambiguous"
+                        ? i.similarity.toFixed(2)
+                        : (ISSUE_TYPE_LABELS[i.type] ?? i.type)}
                     </span>
                   </Link>
                 </li>

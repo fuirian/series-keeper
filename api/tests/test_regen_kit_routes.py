@@ -30,6 +30,7 @@ def issue_row(**over):
         "style": "anime",
         "style_note": None,
         "style_prompt": None,
+        "detail": None,
     }
     row.update(over)
     return row
@@ -133,6 +134,14 @@ def test_ambiguous_issue_mentions_other_character(client, use_conn):
     # 사용자가 '원래 민호였다'고 고르면 반대로
     body = client.get(url(character_id=MINHO), headers=auth_header(make_token())).json()
     assert "clearly be 민호, not 유나" in body["prompt"]
+
+
+def test_hair_color_issue_detail_reaches_prompt(client, use_conn):
+    # asyncpg는 jsonb를 문자열로 준다
+    detail = json.dumps({"attribute": "hair_color", "reference": "검정", "found": "갈색"})
+    use_conn(FakeConn(issue=issue_row(type="hair_color", detail=detail)))
+    body = client.get(url(), headers=auth_header(make_token())).json()
+    assert "hair must be black" in body["prompt"]
 
 
 def test_other_users_issue_is_404(client, use_conn):

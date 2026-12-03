@@ -106,6 +106,23 @@ def test_name_with_space_in_reference_list():
     assert "image 1 = 김 유나 front view" in kit.prompt
 
 
+def test_hair_color_issue_adds_fix_line():
+    ctx = replace(
+        CTX, issue_type="hair_color", detail={"attribute": "hair_color", "reference": "검정", "found": "갈색"}
+    )
+    kit = build_kit(ctx, YUNA, GENERIC)
+    assert "Fix: 유나's hair must be black, exactly as in the reference images (it came out brown)." in kit.prompt
+
+
+def test_duplicate_issue_adds_fix_line():
+    kit = build_kit(replace(CTX, issue_type="duplicate", detail={"count": 2}), YUNA, GENERIC)
+    assert "Fix: 유나 must appear only once in the frame." in kit.prompt
+
+
+def test_face_similarity_issue_has_no_fix_line():
+    assert "Fix:" not in build_kit(CTX, YUNA, GENERIC).prompt
+
+
 def test_style_note_is_added_to_default_style():
     kit = build_kit(replace(CTX, style_note="수채화 느낌"), YUNA, GENERIC)
     assert "Style: 2D anime style, consistent character design, 수채화 느낌" in kit.prompt

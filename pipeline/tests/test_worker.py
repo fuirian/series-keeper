@@ -172,8 +172,29 @@ def test_build_issue_rows_keeps_runner_up_only_for_ambiguous():
 
 
 def test_frame_path_starts_with_owner():
-    path = frame_path({"id": "e", "owner_id": "u", "series_id": "s"}, {"shot": 7, "time_ms": 1234})
-    assert path == "u/s/e/issue-0007-1234.jpg"
+    path = frame_path({"id": "e", "owner_id": "u", "series_id": "s"}, {"shot": 7, "time_ms": 1234}, 2)
+    assert path == "u/s/e/issue-0007-1234-002.jpg"
+
+
+def test_frame_path_differs_for_issues_at_same_moment():
+    # 같은 컷·같은 시각의 두 이슈(두 인물)가 서로 프레임을 덮어쓰지 않게
+    ep = {"id": "e", "owner_id": "u", "series_id": "s"}
+    same_moment = {"shot": 1, "time_ms": 10000}
+    assert frame_path(ep, same_moment, 1) != frame_path(ep, same_moment, 2)
+
+
+def test_build_issue_rows_keeps_detail():
+    episode = {"id": "ep", "owner_id": "u", "series_id": "s"}
+    detail = {"attribute": "hair_color", "reference": "검정", "found": "갈색", "delta_e": 16.1}
+    result = {
+        "issues": [
+            {"shot": 0, "character": HARIN, "type": "hair_color", "similarity": 0.7, "runner_up": DOYUN,
+             "runner_up_similarity": 0.3, "time_ms": 500, "bbox": [1, 2, 3, 4], "detail": detail},
+        ]
+    }
+    (row,) = build_issue_rows(result, episode, {0: "s0"}, {})
+    assert row["type"] == "hair_color" and row["detail"] == detail
+    assert row["runner_up_id"] is None
 
 
 def test_load_env_file_does_not_override(tmp_path, monkeypatch):

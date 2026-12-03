@@ -58,12 +58,31 @@ class BibleLocation:
 
 @dataclass(frozen=True)
 class IssueContext:
-    issue_type: str  # low_similarity | ambiguous
+    issue_type: str  # low_similarity | ambiguous | hair_color | duplicate
     start_ms: int
     end_ms: int
     series_style: str
     style_note: str | None
     style_prompt: str | None
+    detail: dict | None = None  # 분석 워커가 남긴 차이 (머리색 검정→갈색, 복사된 얼굴 수 등)
+
+
+# 워커가 쓰는 한국어 색 이름 → 프롬프트용 영어
+COLOR_EN = {"검정": "black", "갈색": "brown", "금발": "blonde", "빨강": "red", "흰색·회색": "white or gray"}
+
+
+def fix_line(ctx: IssueContext, name: str) -> str | None:
+    """검사가 '무엇이 달라졌는지' 알 때, 프롬프트에 넣을 고칠 점 한 줄."""
+    d = ctx.detail or {}
+    if ctx.issue_type == "hair_color" and d.get("reference"):
+        want = COLOR_EN.get(d["reference"], d["reference"])
+        wrong = COLOR_EN.get(d.get("found", ""), d.get("found"))
+        return f"Fix: {name}'s hair must be {want}, exactly as in the reference images" + (
+            f" (it came out {wrong})." if wrong else "."
+        )
+    if ctx.issue_type == "duplicate":
+        return f"Fix: {name} must appear only once in the frame. Other people in the scene must not have {name}'s face."
+    return None
 
 
 @dataclass(frozen=True)
@@ -154,6 +173,10 @@ def build_kit(
             f"This must clearly be {character.name}, not {confused_with.name}. "
             f"Do not mix in {confused_with.name}'s facial features or hairstyle."
         )
+
+    fix = fix_line(ctx, character.name)
+    if fix:
+        lines.append(fix)
 
     if location:
         loc_text = _clean(location.prompt)
