@@ -20,7 +20,8 @@ dev = ["pytest>=8"]
 worker = ["supabase>=2.10"]
 # 애니·3D용 DINOv2 임베딩 (yunet-dino, anime-dino 백엔드)
 # CPU용 torch가 가볍다: pip install torch --index-url https://download.pytorch.org/whl/cpu
-anime = ["torch>=2.2", "transformers>=4.45"]
+# pillow: transformers의 이미지 전처리기(AutoImageProcessor)가 필요로 한다 (빠지면 깨끗한 환경에서 ImportError)
+anime = ["torch>=2.2", "transformers>=4.45", "pillow>=10"]
 
 [project.scripts]
 skpipe = "skpipe.cli:main"

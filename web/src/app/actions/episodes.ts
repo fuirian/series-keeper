@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { apiRequest, type AnalysisRequested } from "@/lib/api";
 import { EPISODE_BUCKET, MAX_VIDEO_BYTES } from "@/lib/episode-constants";
 import { isUuid } from "@/lib/series";
 import { createClient, getCurrentUser } from "@/lib/supabase/server";
@@ -12,6 +13,14 @@ async function requireUser() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   return user;
+}
+
+/**
+ * 검사 요청은 백엔드(POST /v1/episodes/{id}/analysis)가 한다.
+ * '검사 대기'로 바꾸는 것(본인 회차·상태 확인은 DB 함수)과, 배포 환경에서 분석 워커를 깨우는 것까지.
+ */
+function callAnalysisApi(episodeId: string) {
+  return apiRequest<AnalysisRequested>("POST", `/v1/episodes/${episodeId}/analysis`);
 }
 
 function validNumber(n: unknown): n is number {
@@ -98,14 +107,13 @@ export async function createEpisode(input: {
     return { ok: false, message: dbErrorMessage(error.code, "회차를 등록하지 못했습니다.") };
   }
 
-  // '업로드하고 바로 검사': 본인 회차 확인은 DB 함수가 한다
+  // '업로드하고 바로 검사': 백엔드가 '검사 대기'로 바꾸고 배포 환경이면 분석 워커를 깨운다.
+  // 실패해도 회차는 등록됐으므로 '검사 전'으로 남고, 목록에서 검사하기를 다시 누르면 된다
   let checkRequested = false;
   if (input.startCheck) {
-    const { data: changed, error: rpcError } = await supabase.rpc("request_episode_analysis", {
-      p_episode_id: created.id,
-    });
-    if (rpcError) console.error("createEpisode startCheck", rpcError);
-    checkRequested = Boolean(changed);
+    const result = await callAnalysisApi(created.id);
+    if (!result.ok) console.error("createEpisode startCheck", result.reason, result.detail);
+    checkRequested = result.ok && result.data.requested;
   }
 
   revalidatePath(`/series/${seriesId}`);
@@ -141,15 +149,15 @@ export async function requestAnalysis(input: { seriesId: string; episodeId: stri
   const { seriesId, episodeId } = input;
   if (!isUuid(seriesId) || !isUuid(episodeId)) return { ok: false, message: "잘못된 요청입니다." };
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("request_episode_analysis", { p_episode_id: episodeId });
-  if (error) {
-    console.error("requestAnalysis", error);
-    if (error.code === "PGRST202")
-      return { ok: false, message: "분석 SQL이 아직 적용되지 않았습니다. 20261120000500_create_analysis.sql을 실행해 주세요." };
-    return { ok: false, message: "검사를 요청하지 못했습니다." };
+  const result = await callAnalysisApi(episodeId);
+  if (!result.ok) {
+    if (result.reason === "unauthorized") redirect("/login");
+    if (result.reason === "unreachable")
+      return { ok: false, message: "백엔드(API) 서버에 연결하지 못했습니다. api 폴더에서 서버를 켜 주세요 (api/README.md)." };
+    // 409(SQL 미적용) 등은 백엔드가 알려 준 문장을 그대로 보여 준다
+    return { ok: false, message: result.detail ?? "검사를 요청하지 못했습니다." };
   }
-  if (!data) return { ok: false, message: "이미 검사 대기 중이거나 검사 중인 회차입니다." };
+  if (!result.data.requested) return { ok: false, message: "이미 검사 대기 중이거나 검사 중인 회차입니다." };
 
   revalidatePath(`/series/${seriesId}`);
   return { ok: true };
