@@ -66,6 +66,7 @@ tests/         pytest (DB·네트워크 없이 돌아감)
 3. **웹 연결:** Vercel → 프로젝트 → Settings → Environment Variables에 `API_URL` = 배포 주소 → 웹 다시 배포
 
 - 요청이 없으면 서버가 0대로 줄어든다(무료 한도 안). 한동안 안 쓰다 처음 부르면 몇 초 걸린다.
+- **분석 워커 연결:** 배포 때 `WORKER_JOB=skworker`·`GCP_PROJECT`·`GCP_REGION`이 함께 설정된다. 검사 요청(`POST /v1/episodes/{id}/analysis`)이 오면 백엔드가 이 Cloud Run Job을 깨운다 ([pipeline/README.md](../pipeline/README.md) 배포). 워커를 아직 배포하지 않았으면 깨우기만 실패하고(로그 경고) 검사 요청은 정상 기록된다. 로컬 `api/.env`에는 넣지 않는다 → 로컬 워커가 처리.
 - `.gcloudignore`가 `.env`·`.venv`를 올리지 않게 막는다. 비밀 값은 Secret Manager로만.
 
 ## 테스트

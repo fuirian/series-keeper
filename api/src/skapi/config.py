@@ -18,6 +18,11 @@ class Settings(BaseSettings):
     database_url: str
     # 쉼표로 구분한 문자열 그대로 받아서 cors_origin_list로 나눈다
     cors_origins: str = "http://localhost:3000"
+    # 배포 때만: 검사 요청 시 깨울 분석 워커 Cloud Run Job 이름 (예: skworker).
+    # 비우면 깨우지 않는다 → 로컬 개발은 `skpipe worker`가 대기열을 직접 본다
+    worker_job: str = ""
+    gcp_project: str = ""
+    gcp_region: str = "asia-northeast3"
 
     @property
     def cors_origin_list(self) -> list[str]:

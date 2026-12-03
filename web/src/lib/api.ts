@@ -69,6 +69,14 @@ export async function apiGet<T>(path: string): Promise<ApiResult<T>> {
   return apiRequest<T>("GET", path);
 }
 
+/** POST /v1/episodes/{id}/analysis 응답 (api/src/skapi/routers/analysis.py의 AnalysisRequested와 같은 모양) */
+export type AnalysisRequested = {
+  /** false면 이미 검사 대기·검사 중이거나 내 회차가 아님 */
+  requested: boolean;
+  /** 배포 환경에서 분석 워커 Job 실행을 보냈는지 (로컬 개발에서는 항상 false) */
+  worker_started: boolean;
+};
+
 /** GET /v1/me/stats 응답 (api/src/skapi/routers/usage.py의 UsageStats와 같은 모양) */
 export type UsageStats = {
   plan: { id: string; name: string; check_minutes_per_month: number; storage_bytes: number; enforced: boolean };

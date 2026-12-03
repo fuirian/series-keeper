@@ -44,7 +44,36 @@
    ```
    대기 중인 회차만 처리하고 끝내려면 `skpipe worker --once`.
 
-지금은 로컬 PC에서 돌린다. 배포는 이 프로세스를 서버(예: Fly.io, Railway, 작은 VM)에서 계속 돌리면 된다.
+로컬 개발에서는 이렇게 PC에서 돌린다. 백엔드의 `WORKER_JOB`이 비어 있으면 백엔드는 워커를 깨우지 않고, 이 로컬 워커가 대기열을 직접 본다.
+
+### 배포 (Google Cloud Run Job, 서울)
+
+계획과 이유: [docs/worker-deploy-plan.md](../docs/worker-deploy-plan.md)
+
+```
+검사하기 → 백엔드 POST /v1/episodes/{id}/analysis → '검사 대기' + 워커 Job 실행 요청
+         → Job: skpipe worker --once (대기 회차를 모두 처리하고 종료, 요청 없으면 0대)
+안전망: Cloud Scheduler가 10분마다 Job 실행
+```
+
+1. **먼저 (직접, 한 번):** 백엔드와 같은 Google Cloud 프로젝트 · 결제 계정 · **예산 알림**(콘솔 → 결제 → 예산 및 알림) · `gcloud auth login` · `pipeline/.env`에 `SUPABASE_URL`, `SUPABASE_SECRET_KEY`
+2. **워커 배포:** `cd pipeline; .\deploy-worker.ps1 -ProjectId <프로젝트 ID>`
+   - 기능 켜기 → `SUPABASE_SECRET_KEY`를 **Secret Manager**에 저장 → Dockerfile로 빌드·Job 배포(2 vCPU · 2GiB · 최대 1시간) → 백엔드가 Job을 실행할 권한 → 10분 주기 스케줄러
+   - 코드만 다시 올릴 때: `.\deploy-worker.ps1 -ProjectId <프로젝트 ID> -SkipSetup`
+3. **백엔드 연결:** `cd api; .\deploy.ps1 -ProjectId <프로젝트 ID> -SkipSetup` (`WORKER_JOB=skworker`가 함께 설정됨)
+4. **확인:** `gcloud run jobs execute skworker --region asia-northeast3 --wait` → 대기 회차가 처리되는지, 배포 사이트에서 검사하기 → 1분 안에 '검사 중'으로 바뀌는지
+
+**이미지:** Python 3.12 + CPU 전용 PyTorch + 얼굴 모델·DINOv2를 **빌드 때 미리 넣음**(실행 때 내려받지 않음, `HF_HUB_OFFLINE=1`). 로컬에서 미리 빌드해 보려면 Docker Desktop을 켜고:
+
+```powershell
+cd pipeline
+docker build -t skworker .
+docker run --rm skworker skpipe --help   # 이미지가 뜨는지만 확인 (DB에 붙지 않음)
+```
+
+`docker run`에 `SUPABASE_URL`·`SUPABASE_SECRET_KEY`를 주면 **실제 DB의 대기 회차를 처리**하니 주의한다.
+
+**비용:** 요청이 없으면 0대. 워커 실행·10분 주기 스케줄러는 무료 한도 안, 이미지 저장(약 1~2GB)에 월 몇백 원.
 
 ## 얼굴 모델 선택
 

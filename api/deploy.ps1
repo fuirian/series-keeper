@@ -16,6 +16,8 @@ param(
   [string]$Region = "asia-northeast3",
   [string]$Service = "skapi",
   [string]$WebOrigins = "https://series-keeper-mu.vercel.app,http://localhost:3000",
+  # 검사 요청 때 깨울 분석 워커 Cloud Run Job (pipeline/deploy-worker.ps1). 빈 문자열이면 깨우지 않음
+  [string]$WorkerJob = "skworker",
   [switch]$SkipSetup
 )
 
@@ -67,7 +69,7 @@ gcloud run deploy $Service `
   --min-instances 0 `
   --max-instances 3 `
   --memory 512Mi `
-  --set-env-vars "^@^SUPABASE_URL=$supabaseUrl@SUPABASE_PUBLISHABLE_KEY=$publishableKey@CORS_ORIGINS=$WebOrigins" `
+  --set-env-vars "^@^SUPABASE_URL=$supabaseUrl@SUPABASE_PUBLISHABLE_KEY=$publishableKey@CORS_ORIGINS=$WebOrigins@WORKER_JOB=$WorkerJob@GCP_PROJECT=$ProjectId@GCP_REGION=$Region" `
   --set-secrets "DATABASE_URL=skapi-database-url:latest"
 
 $url = gcloud run services describe $Service --region $Region --format="value(status.url)"

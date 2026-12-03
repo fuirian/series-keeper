@@ -1,0 +1,14 @@
+# 이미지에 넣지 않을 파일 (특히 비밀 값 .env). 모델은 빌드 때 새로 받는다
+.venv
+.env
+.env.*
+!.env.example
+models
+out
+tests
+scripts
+__pycache__
+.pytest_cache
+.ruff_cache
+*.egg-info
+deploy-worker.ps1
