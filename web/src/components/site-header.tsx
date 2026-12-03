@@ -3,14 +3,10 @@ import { Suspense } from "react";
 import { logout } from "@/app/actions/auth";
 import { Brand } from "@/components/brand";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { displayName } from "@/lib/nickname";
 import { getCurrentUser } from "@/lib/supabase/server";
 
 const ghostButton = "rounded-md px-4 py-2 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10";
-
-/** 이메일 앞부분을 부를 이름으로 (예: harin.kim@… → harin.kim) */
-function displayName(email: string | null) {
-  return email ? email.split("@")[0] : "크리에이터";
-}
 
 /** 로그인했을 때: 인사 · 시리즈 검색 · 프로필. 세션을 읽으므로 Suspense 안. */
 async function HeaderContent() {
@@ -36,7 +32,8 @@ async function HeaderContent() {
     );
   }
 
-  const name = displayName(user.email);
+  // 닉네임이 있으면 닉네임, 없으면 이메일 앞부분
+  const name = displayName(user.nickname, user.email);
   return (
     <>
       <div className="flex min-w-0 items-center gap-3">

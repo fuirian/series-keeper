@@ -5,6 +5,8 @@ import { AppShell } from "@/components/app-shell";
 import { ApiErrorNotice, PageTitle, Section } from "@/components/page-parts";
 import { apiGet, type Me } from "@/lib/api";
 import { getCurrentUser } from "@/lib/supabase/server";
+import { displayName } from "@/lib/nickname";
+import { NicknameForm } from "./nickname-form";
 import { PasswordForm } from "./password-form";
 
 export const metadata: Metadata = {
@@ -24,8 +26,26 @@ async function MyPageContent() {
   const me = result.ok ? result.data : null;
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-5">
       <ApiErrorNotice result={result} />
+
+      <Section title="프로필">
+        <div className="flex items-center gap-4">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary text-xl font-semibold text-on-primary">
+            {displayName(user.nickname, user.email).charAt(0).toUpperCase()}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-lg font-semibold">{displayName(user.nickname, user.email)}</p>
+            <p className="truncate text-sm text-black/50 dark:text-white/50">{user.email}</p>
+          </div>
+        </div>
+        <div>
+          <label htmlFor="nickname" className="mb-1 block text-sm font-medium">
+            닉네임 <span className="font-normal text-black/50 dark:text-white/50">(선택)</span>
+          </label>
+          <NicknameForm current={user.nickname} fallback={displayName(null, user.email)} />
+        </div>
+      </Section>
 
       <Section title="계정">
         <dl className="grid max-w-lg grid-cols-[7rem_1fr] gap-y-2 text-sm">
