@@ -61,6 +61,7 @@ class FakeStore:
         self.cleared: list[str] = []
         self.finished: dict | None = None
         self.failed: str | None = None
+        self.checks: list[dict] = []
 
     def claim(self):
         return self.episodes.pop(0) if self.episodes else None
@@ -92,6 +93,9 @@ class FakeStore:
 
     def fail(self, episode_id, message):
         self.failed = message
+
+    def log_check(self, row):
+        self.checks.append(row)
 
 
 @pytest.fixture
@@ -127,6 +131,19 @@ def test_process_episode_saves_shots_issues_and_summary(store, tmp_path):
     assert issue["frame_path"].startswith("user-1/series-1/ep-1/issue-0001-")
     assert issue["frame_path"] in store.uploaded  # 프레임 이미지도 올라감
     assert store.finished == summary
+    # 사용량 기록: 검사한 영상 길이 (합성 영상 3.5초)
+    (check,) = store.checks
+    assert check["owner_id"] == "user-1" and check["episode_id"] == "ep-1"
+    assert 3000 <= check["duration_ms"] <= 4000
+
+
+def test_check_log_failure_does_not_fail_the_check(store, tmp_path):
+    def boom(row):
+        raise RuntimeError("relation check_log does not exist")
+
+    store.log_check = boom
+    summary = process_episode(store, ColorAnalyzer(), store.episodes[0], tmp_path, TH)
+    assert store.finished == summary  # 검사 결과는 저장됨
 
 
 def test_run_one_marks_failed_without_references(synthetic_video):

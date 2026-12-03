@@ -60,6 +60,7 @@ class Store(Protocol):
     def insert_issues(self, rows: list[dict]) -> None: ...
     def finish(self, episode_id: str, summary: dict) -> None: ...
     def fail(self, episode_id: str, message: str) -> None: ...
+    def log_check(self, row: dict) -> None: ...
 
 
 class SupabaseStore:
@@ -120,6 +121,9 @@ class SupabaseStore:
                 "analysis_summary": summary,
             }
         ).eq("id", episode_id).execute()
+
+    def log_check(self, row: dict) -> None:
+        self.client.table("check_log").insert(row).execute()
 
     def fail(self, episode_id: str, message: str) -> None:
         self.client.table("episode").update(
@@ -290,6 +294,19 @@ def process_episode(
 
     summary = build_summary(result, len(bible.characters), time.perf_counter() - started, backend)
     store.finish(episode["id"], summary)
+
+    # 사용량 기록 (이번 달 검사 시간). 기록 테이블이 없거나 실패해도 검사 결과는 이미 저장됐으니 넘어간다
+    try:
+        store.log_check(
+            {
+                "owner_id": episode["owner_id"],
+                "episode_id": episode["id"],
+                "duration_ms": int(result["summary"]["duration_s"] * 1000),
+                "backend": backend,
+            }
+        )
+    except Exception:
+        log.exception("검사 기록(check_log) 저장 실패 — 마이그레이션 20261203001100을 확인하세요")
     return summary
 
 

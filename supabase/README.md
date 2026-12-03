@@ -25,6 +25,7 @@
 | `20261122000800_regen_kit.sql` | 재생성 키트: 캐릭터·장소 `prompt`, 시리즈 `style_prompt` 칸, 키트 사용 기록 `regen_kit_event` |
 | `20261122000900_series_cover.sql` | 시리즈 대표 이미지 `cover_path` (파일은 `references/{user}/{series}/cover/`) |
 | `20261203001000_issue_appearance.sql` | 이슈 종류 `hair_color`(머리색 다름)·`duplicate`(같은 인물 복사) 추가, 차이 설명 `detail` 칸 |
+| `20261203001100_check_log.sql` | 검사 기록 `check_log` (검사마다 한 줄, 이번 달 검사 시간·요금제 한도 계산용) |
 
 ## 원칙
 
