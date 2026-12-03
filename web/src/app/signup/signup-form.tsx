@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { signup } from "@/app/actions/auth";
 import { FieldError, FormMessage, inputClass, submitClass } from "@/components/form";
+import { NICKNAME_MAX } from "@/lib/nickname";
 
 const termsLinkClass = "font-medium text-primary-strong underline underline-offset-4";
 
@@ -40,6 +41,30 @@ export function SignupForm() {
           className={inputClass}
         />
         <FieldError id="email-error" message={errors.email} />
+      </div>
+
+      <div>
+        <label htmlFor="nickname" className="mb-1 block text-sm font-medium">
+          닉네임 <span className="font-normal text-black/50 dark:text-white/50">(선택)</span>
+        </label>
+        <input
+          id="nickname"
+          name="nickname"
+          autoComplete="nickname"
+          maxLength={NICKNAME_MAX}
+          placeholder="예: 하린스튜디오"
+          defaultValue={state?.values?.nickname}
+          aria-invalid={!!errors.nickname}
+          aria-describedby="nickname-error nickname-hint"
+          className={inputClass}
+        />
+        {errors.nickname ? (
+          <FieldError id="nickname-error" message={errors.nickname} />
+        ) : (
+          <p id="nickname-hint" className="mt-1 text-xs text-black/50 dark:text-white/50">
+            화면에 이메일 대신 보여요. 나중에 마이페이지에서 바꿀 수 있어요.
+          </p>
+        )}
       </div>
 
       <div>

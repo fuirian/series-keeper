@@ -69,6 +69,22 @@ export async function apiGet<T>(path: string): Promise<ApiResult<T>> {
   return apiRequest<T>("GET", path);
 }
 
+/** GET /v1/me/stats 응답 (api/src/skapi/routers/usage.py의 UsageStats와 같은 모양) */
+export type UsageStats = {
+  plan: { id: string; name: string; check_minutes_per_month: number; storage_bytes: number; enforced: boolean };
+  month: {
+    start: string; // 이번 달 1일 (YYYY-MM-DD, 한국 날짜)
+    resets_on: string; // 다음 달 1일
+    checks: number;
+    check_seconds: number;
+    exact: boolean; // false면 회차 기준 추정 (검사 기록 테이블 적용 전)
+  };
+  storage_bytes: number;
+  /** 오늘(한국 날짜)까지 30일, 검사가 없던 날은 0 */
+  daily_checks: { date: string; count: number }[];
+  issues: { open: number; resolved: number; false_positive: number };
+};
+
 /** GET /v1/dashboard 응답 (api/src/skapi/routers/dashboard.py의 Dashboard와 같은 모양) */
 export type Dashboard = {
   counts: {

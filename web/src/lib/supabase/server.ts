@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { isSupabaseConfigured, supabaseKey, supabaseUrl } from "./env";
 
-export type CurrentUser = { id: string; email: string | null };
+export type CurrentUser = { id: string; email: string | null; nickname: string | null };
 
 /**
  * 지금 로그인한 사용자. 없으면 null.
@@ -20,7 +20,10 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
   if (!claims?.sub) return null;
-  return { id: claims.sub, email: (claims.email as string | undefined) ?? null };
+  // 닉네임(선택)은 가입·마이페이지에서 사용자 정보(user_metadata)에 넣은 값
+  const meta = (claims.user_metadata ?? {}) as { nickname?: unknown };
+  const nickname = typeof meta.nickname === "string" && meta.nickname.trim() ? meta.nickname : null;
+  return { id: claims.sub, email: (claims.email as string | undefined) ?? null, nickname };
 }
 
 /** 서버 컴포넌트·서버 액션·라우트 핸들러용 Supabase 클라이언트. 요청마다 새로 만든다. */

@@ -4,7 +4,10 @@
 AI 영상에서 자주 생기는 "머리색이 바뀜"을 못 잡는다 (실험 3: 갈색 머리 컷이 0.70으로 통과).
 그래서 얼굴 박스 바로 위 띠(머리카락)의 색을 Lab으로 재서 레퍼런스와 비교한다.
 
-색 차이는 CIE76 ΔE (Lab 거리). 실험 3: 정상 컷 1~9, 머리색이 바뀐 컷 약 16.
+색 차이는 밝기(L) 비중을 낮춘 Lab 거리:  √((L_WEIGHT·ΔL)² + Δa² + Δb²)
+조명이 밝아지면 머리카락도 밝게 찍혀 L이 크게 움직이지만, 색상(a·b)은 거의 그대로다.
+실험 6 (합성 회차): L 가중치 1 → 0.5로 정상 '밝게' 최대 10.2 → 6.9, 실제 갈색 머리 14.3 → 12.8.
+0으로 두지 않는 건 검정 → 회색·흰머리처럼 밝기만 바뀌는 변화도 잡기 위해서다.
 """
 
 from __future__ import annotations
@@ -16,8 +19,10 @@ import numpy as np
 
 BBox = tuple[int, int, int, int]
 
-# 실험 3에서 정상(≤9)과 바뀜(≈16) 사이. 데이터를 더 모아 skpipe bench로 조정할 값
-HAIR_DELTA_E = 12.0
+# 밝기 성분 가중치 (위 설명). 1이면 일반 CIE76 ΔE
+L_WEIGHT = 0.5
+# 실험 6: 정상 최대 6.9 / 실제 갈색 머리 12.8 사이. 데이터를 더 모아 조정할 값
+HAIR_DELTA_E = 9.5
 
 
 @dataclass(frozen=True)
@@ -26,8 +31,10 @@ class Lab:
     a: float  # 초록(-) ~ 빨강(+)
     b: float  # 파랑(-) ~ 노랑(+)
 
-    def delta(self, other: Lab) -> float:
-        return float(np.sqrt((self.L - other.L) ** 2 + (self.a - other.a) ** 2 + (self.b - other.b) ** 2))
+    def delta(self, other: Lab, l_weight: float = L_WEIGHT) -> float:
+        """밝기 비중을 낮춘 색 차이. l_weight=1이면 CIE76 ΔE."""
+        dl = l_weight * (self.L - other.L)
+        return float(np.sqrt(dl**2 + (self.a - other.a) ** 2 + (self.b - other.b) ** 2))
 
     def as_list(self) -> list[float]:
         return [round(self.L, 1), round(self.a, 1), round(self.b, 1)]

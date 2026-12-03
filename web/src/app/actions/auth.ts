@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { nicknameError, normalizeNickname } from "@/lib/nickname";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -11,13 +12,13 @@ const NOT_CONFIGURED = "Supabase 설정이 필요합니다. web/.env.local에 �
 
 /* ───────── 회원가입 ───────── */
 
-export type SignupField = "email" | "password" | "passwordConfirm" | "terms";
+export type SignupField = "email" | "nickname" | "password" | "passwordConfirm" | "terms";
 
 export type SignupState = {
   errors?: Partial<Record<SignupField, string>>;
   message?: string;
   success?: boolean;
-  values?: { email: string };
+  values?: { email: string; nickname?: string };
 } | undefined;
 
 function validateSignup(email: string, password: string, passwordConfirm: string, terms: boolean) {
@@ -48,29 +49,37 @@ async function siteOrigin() {
 
 export async function signup(_prev: SignupState, formData: FormData): Promise<SignupState> {
   const email = String(formData.get("email") ?? "").trim();
+  const nickname = normalizeNickname(String(formData.get("nickname") ?? ""));
   const password = String(formData.get("password") ?? "");
   const passwordConfirm = String(formData.get("passwordConfirm") ?? "");
   const terms = formData.get("terms") === "on";
 
   const errors = validateSignup(email, password, passwordConfirm, terms);
-  if (Object.keys(errors).length > 0) return { errors, values: { email } };
-  if (!isSupabaseConfigured) return { message: NOT_CONFIGURED, values: { email } };
+  const nickError = nicknameError(nickname);
+  if (nickError) errors.nickname = nickError;
+  const values = { email, nickname };
+  if (Object.keys(errors).length > 0) return { errors, values };
+  if (!isSupabaseConfigured) return { message: NOT_CONFIGURED, values };
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: `${await siteOrigin()}/auth/callback` },
+    options: {
+      emailRedirectTo: `${await siteOrigin()}/auth/callback`,
+      // 닉네임은 선택: 적었을 때만 사용자 정보에 넣는다
+      ...(nickname ? { data: { nickname } } : {}),
+    },
   });
 
   if (error) {
     if (error.code === "weak_password") {
-      return { errors: { password: "더 강한 비밀번호를 써 주세요." }, values: { email } };
+      return { errors: { password: "더 강한 비밀번호를 써 주세요." }, values };
     }
     if (error.code === "over_email_send_rate_limit") {
-      return { message: "메일 발송 한도를 넘었습니다. 잠시 후 다시 시도해 주세요.", values: { email } };
+      return { message: "메일 발송 한도를 넘었습니다. 잠시 후 다시 시도해 주세요.", values };
     }
-    return { message: "가입에 실패했습니다. 잠시 후 다시 시도해 주세요.", values: { email } };
+    return { message: "가입에 실패했습니다. 잠시 후 다시 시도해 주세요.", values };
   }
 
   // 이메일 인증을 끈 프로젝트면 바로 세션이 생긴다
@@ -83,6 +92,36 @@ export async function signup(_prev: SignupState, formData: FormData): Promise<Si
   return {
     success: true,
     message: `${email}로 확인 메일을 보냈습니다. 메일의 링크를 누르면 가입이 완료됩니다.`,
+  };
+}
+
+/* ───────── 닉네임 (마이페이지) ───────── */
+
+export type NicknameState = { error?: string; message?: string; saved?: boolean; value?: string } | undefined;
+
+/** 닉네임 저장. 비워서 저장하면 닉네임을 지우고 이메일 앞부분으로 돌아간다. */
+export async function updateNickname(_prev: NicknameState, formData: FormData): Promise<NicknameState> {
+  const nickname = normalizeNickname(String(formData.get("nickname") ?? ""));
+  const error = nicknameError(nickname);
+  if (error) return { error, value: nickname };
+  if (!isSupabaseConfigured) return { error: NOT_CONFIGURED, value: nickname };
+
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims?.sub) redirect("/login");
+
+  const { error: updateError } = await supabase.auth.updateUser({ data: { nickname: nickname || null } });
+  if (updateError) {
+    console.error("updateNickname", updateError.code);
+    return { error: "닉네임을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.", value: nickname };
+  }
+  // 닉네임은 로그인 토큰에 들어 있으므로 토큰을 새로 받아야 헤더 등에 바로 반영된다
+  await supabase.auth.refreshSession();
+  revalidatePath("/", "layout");
+  return {
+    saved: true,
+    value: nickname,
+    message: nickname ? "닉네임을 저장했습니다." : "닉네임을 지웠습니다. 이제 이메일 앞부분이 보여요.",
   };
 }
 
