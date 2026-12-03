@@ -201,6 +201,6 @@ series-keeper/
 - [x] Supabase 서울 이전 (0단계, 2026-11-20 완료) — 요청 하나 **0.43~0.5초 → 0.02~0.07초**
 - [x] 백엔드 언어: 파이썬 FastAPI (2026-11-21 결정, 자바 Spring과 비교 후)
 - [ ] 2단계 백엔드 뼈대 — `api/` 시작 (2026-11-21): JWT 검증, RLS 살린 DB 연결, `/v1/health`·`/v1/me`·`GET /v1/series`, 테스트·CI·Docker. 남은 것: 실제 DB 연결 확인, 로컬 Supabase로 RLS 통합 테스트
-- [ ] 백엔드·AI 배포 위치 (서울 Cloud Run / 작은 VM 등)
+- [x] 백엔드·AI 배포 위치 → **Google Cloud Run 서울** (백엔드: 서비스, 분석 워커: 검사 요청 시 깨우는 Job). 이유와 단계: [worker-deploy-plan.md](worker-deploy-plan.md)
 - [ ] 요금제 (무료 한도, 유료 가격) — 5주차 사용자 테스트 후
 - [ ] 결제 수단 (PG사) — 상용화 단계
