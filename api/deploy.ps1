@@ -58,6 +58,12 @@ if (-not $SkipSetup) {
   gcloud secrets add-iam-policy-binding skapi-database-url `
     --member="serviceAccount:$projectNumber-compute@developer.gserviceaccount.com" `
     --role="roles/secretmanager.secretAccessor" | Out-Null
+
+  # 새 프로젝트는 --source 빌드를 이 기본 계정이 맡는데, 빌드 권한이 없어 PERMISSION_DENIED가 난다.
+  # Cloud Run 빌드 역할만 준다 (로그 쓰기·이미지 저장·소스 읽기). 반영까지 1~2분 걸릴 수 있다
+  gcloud projects add-iam-policy-binding $ProjectId `
+    --member="serviceAccount:$projectNumber-compute@developer.gserviceaccount.com" `
+    --role="roles/run.builder" --condition=None | Out-Null
 }
 
 Write-Host "3/3 빌드하고 배포 (Dockerfile 기준, 3~5분)"
